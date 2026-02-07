@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  files        File[]   @relation("OwnerFiles")
+  memberships  FileMember[]
+}
+
+model File {
+  id        String   @id @default(cuid())
+  name      String
+
+  ownerId   String
+  owner     User     @relation("OwnerFiles", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  shareId   String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   FileMember[]
+}
+
+model FileMember {
+  fileId    String
+  userId    String
+  role      FileRole @default(EDITOR)
+  createdAt DateTime @default(now())
+
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([fileId, userId])
+}
+
+enum FileRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
